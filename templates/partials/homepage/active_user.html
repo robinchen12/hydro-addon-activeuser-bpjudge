@@ -1,0 +1,72 @@
+{% set udocs = payload[0] %}
+<style>
+  .page--homepage #active_user {
+    margin-bottom: 10px;
+  }
+  .active-user-activity {
+    font-size: 0.85em;
+    color: #888;
+    padding-left: 18px;
+    line-height: 1.6;
+  }
+  .active-user-activity a {
+    text-decoration: none;
+  }
+  .active-user-activity .activity-ac {
+    color: rgb(var(--pass));
+  }
+  .active-user-activity .activity-trying {
+    color: rgb(var(--fail));
+  }
+  .active-user-activity .activity-context {
+    color: rgb(var(--link));
+  }
+</style>
+<div class="section side" id="active_users">
+  <div class="section__header">
+    <h1 class="section__title">2小时内活跃用户({{ udocs.length|default(0) }})</h1>
+  </div>
+  <div class="section__body">
+    <marquee direction="up" scrollamount="2" scrolldelay="0" height="400" hspace="10" onMouseOut="this.start()" onMouseOver="this.stop()">
+      {%- for udoc in udocs -%}
+        <div id="active_user">
+          {{ user.render_inline(udoc) }}
+          活跃于 {{ datetimeSpan(udoc['updateAt'])|safe if Date.now() - udoc.updateAt.getTime() > 300000 else _('just now') }}.
+          {% if udoc.activity and (udoc.activity.items.length or udoc.activity.contest or udoc.activity.training) %}
+            <div class="active-user-activity">
+              {%- if udoc.activity.contest -%}
+                <div class="activity-context">
+                  {%- if udoc.activity.contest.type == 'contest' -%}
+                    正在参加比赛: <a href="{{ url('contest_detail', tid=udoc.activity.contest.docId) }}">{{ udoc.activity.contest.title }}</a>
+                  {%- else -%}
+                    正在完成作业: <a href="{{ url('homework_detail', tid=udoc.activity.contest.docId) }}">{{ udoc.activity.contest.title }}</a>
+                  {%- endif -%}
+                </div>
+              {%- endif -%}
+              {%- if udoc.activity.training -%}
+                <div class="activity-context">
+                  正在做训练: <a href="{{ url('training_detail', tid=udoc.activity.training.docId) }}">{{ udoc.activity.training.title }}</a>
+                </div>
+              {%- endif -%}
+              {%- for item in udoc.activity.items -%}
+                <div>
+                  {%- if item.isAccepted -%}
+                    <span class="activity-ac">&#10003; 通过了</span>
+                  {%- else -%}
+                    <span class="activity-trying">&#9889; 正在挑战</span>
+                  {%- endif -%}
+                  <a href="{{ url('problem_detail', pid=item.pid) }}">P{{ item.pid }}{% if item.title %} {{ item.title }}{% endif %}</a>
+                </div>
+              {%- endfor -%}
+            </div>
+          {% endif %}
+        </div>
+      {%- endfor -%}
+    </marquee>
+  </div>
+</div>
+<script>
+  window.addEventListener('load', function() {
+    console.log('Powered by OpenBPJudge Project https://github.com/BPJudge/open-bpjudge');
+  }, {once : true});
+</script>
